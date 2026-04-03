@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.ActivityMapper">
+
+    <!-- 通用查询字段 -->
+    <sql id="ActivityResultFields">
+        a.activity_id,
+        a.club_id,
+        c.club_name,
+        a.title,
+        a.description,
+        a.start_time,
+        a.end_time,
+        a.location,
+        a.max_participants,
+        a.fee,
+        a.status,
+        (SELECT COUNT(*) FROM registrations r2 WHERE r2.activity_id = a.activity_id AND r2.status IN ('registered', 'attended')) AS registration_count,
+        (SELECT COUNT(*) FROM attendances att2 WHERE att2.activity_id = a.activity_id) AS attendance_count,
+        CASE WHEN a.max_participants IS NOT NULL AND (SELECT COUNT(*) FROM registrations r3 WHERE r3.activity_id = a.activity_id AND r3.status IN ('registered', 'attended')) >= a.max_participants THEN 1 ELSE 0 END AS is_full,
+        CASE WHEN EXISTS (SELECT 1 FROM registrations ur WHERE ur.activity_id = a.activity_id AND ur.user_id = #{userId} AND ur.status IN ('registered', 'attended')) THEN 1 ELSE 0 END AS is_registered,
+        CASE WHEN EXISTS (SELECT 1 FROM attendances uatt WHERE uatt.activity_id = a.activity_id AND uatt.user_id = #{userId}) THEN 1 ELSE 0 END AS is_attended
+    </sql>
+
+    <!-- 查询活动详情（含统计信息） -->
+    <select id="selectActivityDetail" resultType="com.club.vo.ActivityVO">
+        SELECT
+            <include refid="ActivityResultFields"/>
+        FROM activities a
+        JOIN clubs c ON a.club_id = c.club_id
+        WHERE a.activity_id = #{activityId}
+    </select>
+
+    <!-- 查询社团活动列表 -->
+    <select id="selectClubActivities" resultType="com.club.vo.ActivityVO">
+        SELECT
+            <include refid="ActivityResultFields"/>
+        FROM activities a
+        JOIN clubs c ON a.club_id = c.club_id
+        WHERE a.club_id = #{clubId}
+        ORDER BY a.start_time DESC
+    </select>
+
+    <!-- 查询即将开始的活动 -->
+    <select id="selectUpcomingActivities" resultType="com.club.vo.ActivityVO">
+        SELECT
+            <include refid="ActivityResultFields"/>
+        FROM activities a
+        JOIN clubs c ON a.club_id = c.club_id
+        WHERE a.status = 'upcoming' AND a.start_time > NOW()
+        ORDER BY a.start_time ASC
+    </select>
+
+    <!-- 查询用户已报名的活动 -->
+    <select id="selectUserRegisteredActivities" resultType="com.club.vo.ActivityVO">
+        SELECT
+            <include refid="ActivityResultFields"/>
+        FROM activities a
+        JOIN clubs c ON a.club_id = c.club_id
+        WHERE EXISTS (
+            SELECT 1 FROM registrations ur 
+            WHERE ur.activity_id = a.activity_id 
+            AND ur.user_id = #{userId} 
+            AND ur.status IN ('registered', 'attended')
+        )
+        ORDER BY a.start_time DESC
+    </select>
+
+</mapper>

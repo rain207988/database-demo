@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.SystemSettingMapper">
+
+    <!-- 根据设置键查询 -->
+    <select id="selectByKey" resultType="com.club.entity.SystemSetting">
+        SELECT setting_id, setting_key, setting_value, description, category, updated_at
+        FROM system_settings
+        WHERE setting_key = #{key}
+    </select>
+
+    <!-- 根据分类查询设置列表 -->
+    <select id="selectByCategory" resultType="com.club.entity.SystemSetting">
+        SELECT setting_id, setting_key, setting_value, description, category, updated_at
+        FROM system_settings
+        WHERE category = #{category}
+        ORDER BY setting_id
+    </select>
+
+</mapper>

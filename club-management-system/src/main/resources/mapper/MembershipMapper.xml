@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.MembershipMapper">
+
+    <!-- 查询用户在某社团的成员关系 -->
+    <select id="selectByUserAndClub" resultType="com.club.entity.Membership">
+        SELECT membership_id, user_id, club_id, join_date, status, role
+        FROM memberships
+        WHERE user_id = #{userId} AND club_id = #{clubId}
+    </select>
+
+    <!-- 查询社团成员列表（含用户信息） -->
+    <select id="selectClubMembersWithUserInfo" resultType="java.util.Map">
+        SELECT
+            m.membership_id AS membershipId,
+            m.user_id AS userId,
+            u.student_id AS studentId,
+            u.real_name AS realName,
+            u.phone,
+            u.email,
+            m.join_date AS joinDate,
+            m.status,
+            m.role
+        FROM memberships m
+        JOIN users u ON m.user_id = u.user_id
+        WHERE m.club_id = #{clubId}
+        <if test="status != null and status != ''">
+            AND m.status = #{status}
+        </if>
+        ORDER BY m.join_date DESC
+    </select>
+
+    <!-- 查询用户加入的所有社团（含社团详情） -->
+    <select id="selectUserClubsWithDetails" resultType="com.club.vo.ClubDetailVO">
+        SELECT
+            c.club_id AS clubId,
+            c.club_name AS clubName,
+            c.description,
+            c.president_id AS presidentId,
+            u.real_name AS presidentName,
+            c.founded_date AS foundedDate,
+            c.location,
+            c.contact,
+            c.status,
+            (SELECT COUNT(*) FROM memberships m2 WHERE m2.club_id = c.club_id AND m2.status = 'active') AS memberCount
+        FROM memberships m
+        JOIN clubs c ON m.club_id = c.club_id
+        JOIN users u ON c.president_id = u.user_id
+        WHERE m.user_id = #{userId} AND m.status = 'active'
+        ORDER BY m.join_date DESC
+    </select>
+
+    <!-- 查询社团详情（不含成员列表，仅基本信息） -->
+    <select id="selectClubDetailsWithMembers" resultType="com.club.vo.ClubDetailVO">
+        SELECT
+            c.club_id AS clubId,
+            c.club_name AS clubName,
+            c.description,
+            c.president_id AS presidentId,
+            u.real_name AS presidentName,
+            c.founded_date AS foundedDate,
+            c.location,
+            c.contact,
+            c.status,
+            (SELECT COUNT(*) FROM memberships m WHERE m.club_id = c.club_id AND m.status = 'active') AS memberCount
+        FROM clubs c
+        JOIN users u ON c.president_id = u.user_id
+        WHERE c.club_id = #{clubId}
+    </select>
+
+    <!-- 查询社团成员列表（返回VO） -->
+    <select id="selectClubMembersVO" resultType="com.club.vo.MembershipVO">
+        SELECT
+            m.membership_id AS membershipId,
+            m.user_id AS userId,
+            u.student_id AS studentId,
+            u.real_name AS realName,
+            u.phone,
+            u.email,
+            m.club_id AS clubId,
+            c.club_name AS clubName,
+            m.join_date AS joinDate,
+            m.status,
+            m.role
+        FROM memberships m
+        JOIN users u ON m.user_id = u.user_id
+        JOIN clubs c ON m.club_id = c.club_id
+        WHERE m.club_id = #{clubId}
+        <if test="status != null and status != ''">
+            AND m.status = #{status}
+        </if>
+        ORDER BY 
+            CASE m.role
+                WHEN 'president' THEN 1
+                WHEN 'vice_president' THEN 2
+                ELSE 3
+            END,
+            m.join_date ASC
+    </select>
+
+</mapper>

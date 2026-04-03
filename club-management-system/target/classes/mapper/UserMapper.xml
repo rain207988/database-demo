@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.UserMapper">
+
+    <!-- 根据学号查询用户 -->
+    <select id="selectByStudentId" resultType="com.club.entity.User">
+        SELECT user_id, student_id, username, password, real_name, role, phone, email, created_at
+        FROM users
+        WHERE student_id = #{studentId}
+    </select>
+
+</mapper>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.ClubMapper">
+
+    <!-- ClubVO结果映射 -->
+    <resultMap id="ClubVOMap" type="com.club.vo.ClubVO">
+        <!-- Club基本字段 -->
+        <id property="clubId" column="club_id"/>
+        <result property="clubName" column="club_name"/>
+        <result property="description" column="description"/>
+        <result property="presidentId" column="president_id"/>
+        <result property="foundedDate" column="founded_date"/>
+        <result property="location" column="location"/>
+        <result property="contact" column="contact"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        
+        <!-- 扩展字段 -->
+        <result property="presidentName" column="president_name"/>
+        <result property="memberCount" column="member_count"/>
+    </resultMap>
+
+    <!-- 查询活跃社团（含社长姓名和成员数） -->
+    <select id="selectActiveClubsWithDetails" resultMap="ClubVOMap">
+        SELECT 
+            c.club_id,
+            c.club_name,
+            c.description,
+            c.president_id,
+            c.founded_date,
+            c.location,
+            c.contact,
+            c.status,
+            c.created_at,
+            u.real_name AS president_name,
+            COALESCE(m.member_count, 0) AS member_count
+        FROM clubs c
+        LEFT JOIN users u ON c.president_id = u.user_id
+        LEFT JOIN (
+            SELECT club_id, COUNT(*) AS member_count
+            FROM memberships
+            WHERE status = 'active'
+            GROUP BY club_id
+        ) m ON c.club_id = m.club_id
+        WHERE c.status = 'active'
+        ORDER BY c.club_id
+    </select>
+
+    <!-- 查询社团统计信息 -->
+    <select id="getClubStatistics" resultType="map">
+        SELECT 
+            COUNT(DISTINCT m.user_id) AS total_members,
+            COUNT(DISTINCT CASE WHEN m.status = 'active' THEN m.user_id END) AS active_members,
+            COUNT(DISTINCT CASE WHEN m.status = 'pending' THEN m.user_id END) AS pending_members,
+            COUNT(DISTINCT a.activity_id) AS total_activities
+        FROM clubs c
+        LEFT JOIN memberships m ON c.club_id = m.club_id
+        LEFT JOIN activities a ON c.club_id = a.club_id
+        WHERE c.club_id = #{clubId}
+    </select>
+
+    <!-- ClubApplicationDTO结果映射 -->
+    <resultMap id="ClubApplicationDTOMap" type="com.club.dto.ClubApplicationDTO">
+        <id property="clubId" column="club_id"/>
+        <result property="clubName" column="club_name"/>
+        <result property="description" column="description"/>
+        <result property="presidentId" column="president_id"/>
+        <result property="presidentName" column="president_name"/>
+        <result property="presidentStudentId" column="president_student_id"/>
+        <result property="presidentPhone" column="president_phone"/>
+        <result property="presidentEmail" column="president_email"/>
+        <result property="foundedDate" column="founded_date"/>
+        <result property="location" column="location"/>
+        <result property="contact" column="contact"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 查询待审核社团列表（含社长详细信息） -->
+    <select id="selectPendingClubs" resultMap="ClubApplicationDTOMap">
+        SELECT 
+            c.club_id,
+            c.club_name,
+            c.description,
+            c.president_id,
+            c.founded_date,
+            c.location,
+            c.contact,
+            c.status,
+            c.created_at,
+            u.real_name AS president_name,
+            u.student_id AS president_student_id,
+            u.phone AS president_phone,
+            u.email AS president_email
+        FROM clubs c
+        INNER JOIN users u ON c.president_id = u.user_id
+        WHERE c.status = 'pending'
+        ORDER BY c.created_at DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.PaymentMapper">
+
+    <!-- 查询用户的缴费记录（含活动信息） -->
+    <select id="selectUserPaymentsWithActivityInfo" resultType="com.club.vo.PaymentVO">
+        SELECT
+            p.payment_id AS paymentId,
+            p.user_id AS userId,
+            p.activity_id AS activityId,
+            a.title AS activityTitle,
+            c.club_name AS clubName,
+            p.amount,
+            p.payment_time AS paymentTime,
+            p.status,
+            a.start_time AS activityStartTime
+        FROM payments p
+        JOIN activities a ON p.activity_id = a.activity_id
+        JOIN clubs c ON a.club_id = c.club_id
+        WHERE p.user_id = #{userId}
+        ORDER BY p.payment_time DESC
+    </select>
+
+    <!-- 查询用户某活动的缴费记录 -->
+    <select id="selectPaymentByUserAndActivity" resultType="com.club.entity.Payment">
+        SELECT payment_id, user_id, activity_id, amount, payment_time, status
+        FROM payments
+        WHERE user_id = #{userId} AND activity_id = #{activityId}
+    </select>
+
+</mapper>

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社员主页 - 社团管理系统</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- 自定义CSS -->
+    <link href="css/common.css" rel="stylesheet">
+</head>
+
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-people-fill me-2"></i>社团管理系统
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3" id="userInfo">
+                    <i class="bi bi-person-circle me-1"></i>
+                    <span id="userName"></span>
+                </span>
+                <button class="btn btn-outline-danger btn-sm" onclick="Auth.logout()">
+                    <i class="bi bi-box-arrow-right me-1"></i>退出
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar slide-in p-0">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" onclick="showSection('clubs')">
+                                <i class="bi bi-building"></i>浏览社团
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('activities')">
+                                <i class="bi bi-calendar-event"></i>活动中心
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('myActivities')">
+                                <i class="bi bi-bookmark-fill"></i>我的活动
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('myClubs')">
+                                <i class="bi bi-heart-fill"></i>我的社团
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showSection('payments')">
+                                <i class="bi bi-wallet2"></i>缴费记录
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- 主内容区域 -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                <!-- 浏览社团页面 -->
+                <div id="clubsSection" class="content-section">
+                    <h2 class="mb-4"><i class="bi bi-building me-2"></i>浏览社团</h2>
+                    <div id="clubsList" class="row"></div>
+                </div>
+
+                <!-- 活动中心页面 -->
+                <div id="activitiesSection" class="content-section" style="display: none;">
+                    <h2 class="mb-4"><i class="bi bi-calendar-event me-2"></i>即将开始的活动</h2>
+                    <div id="activitiesList" class="row"></div>
+                    <nav aria-label="活动分页">
+                        <ul class="pagination justify-content-center" id="activityPagination"></ul>
+                    </nav>
+                </div>
+
+                <!-- 我的活动页面 -->
+                <div id="myActivitiesSection" class="content-section" style="display: none;">
+                    <h2 class="mb-4"><i class="bi bi-bookmark-fill me-2"></i>我的活动</h2>
+                    <div id="myActivitiesList" class="row"></div>
+                </div>
+
+                <!-- 我的社团页面 -->
+                <div id="myClubsSection" class="content-section" style="display: none;">
+                    <h2 class="mb-4"><i class="bi bi-heart-fill me-2"></i>我的社团</h2>
+                    <div id="myClubsList" class="row"></div>
+                </div>
+
+                <!-- 缴费记录页面 -->
+                <div id="paymentsSection" class="content-section" style="display: none;">
+                    <h2 class="mb-4"><i class="bi bi-wallet2 me-2"></i>我的缴费</h2>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>活动名称</th>
+                                            <th>所属社团</th>
+                                            <th>缴费金额</th>
+                                            <th>支付时间</th>
+                                            <th>状态</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="paymentsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 活动详情模态框 -->
+    <div class="modal fade" id="activityDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">活动详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="activityDetailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 社团详情模态框 -->
+    <div class="modal fade" id="clubDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">社团详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="clubDetailInfo" class="mb-4"></div>
+                    <hr>
+                    <h6 class="mb-3"><i class="bi bi-people me-2"></i>社团成员名单</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>姓名</th>
+                                    <th>角色</th>
+                                    <th>加入日期</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clubMembersList"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 公共JS -->
+    <script src="js/common.js"></script>
+    <script src="js/api.js"></script>
+
+    <script>
+        let currentUser = null;
+        let currentPage = 1;
+        const pageSize = 9;
+
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 检查登录状态
+            if (!Auth.checkLogin()) return;
+
+            currentUser = Storage.getUser();
+
+            // 显示用户信息
+            document.getElementById('userName').textContent = currentUser.realName || currentUser.username;
+
+            // 加载数据
+            loadClubs();
+            loadActivities(1);
+        });
+
+        // 切换内容区域
+        function showSection(section) {
+            // 隐藏所有区域
+            document.querySelectorAll('.content-section').forEach(el => {
+                el.style.display = 'none';
+            });
+
+            // 移除所有active类
+            document.querySelectorAll('.sidebar .nav-link').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            // 显示目标区域
+            const sectionMap = {
+                'clubs': 'clubsSection',
+                'activities': 'activitiesSection',
+                'myActivities': 'myActivitiesSection',
+                'myClubs': 'myClubsSection',
+                'payments': 'paymentsSection'
+            };
+
+            const targetSection = document.getElementById(sectionMap[section]);
+            if (targetSection) {
+                targetSection.style.display = 'block';
+            }
+
+            // 如果是导航点击（非手动调用），更新active类
+            if (event && event.target && event.target.closest('.nav-link')) {
+                event.target.closest('.nav-link').classList.add('active');
+            }
+
+            // 加载对应数据
+            if (section === 'myClubs') {
+                loadMyClubs();
+            } else if (section === 'myActivities') {
+                loadMyActivities();
+            } else if (section === 'payments') {
+                loadPayments();
+            } else if (section === 'activities') {
+                loadActivities(1);
+            } else if (section === 'clubs') {
+                loadClubs();
+            }
+        }
+
+        // 加载社团列表
+        async function loadClubs() {
+            Loading.show();
+            const apiConfig = API.club.getActiveClubs();
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                renderClubs(result.data);
+            } else {
+                Toast.error('加载社团列表失败');
+            }
+        }
+
+        // 渲染社团列表
+        function renderClubs(clubs) {
+            const container = document.getElementById('clubsList');
+
+            if (!clubs || clubs.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state"><i class="bi bi-inbox"></i><p>暂无社团</p></div>';
+                return;
+            }
+
+            container.innerHTML = clubs.map(club => `
+                <div class="col-md-6 col-lg-4 mb-4 fade-in">
+                    <div class="card hover-shadow h-100">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary d-flex justify-content-between">
+                                ${club.clubName}
+                                <button class="btn btn-link btn-sm p-0" onclick="showClubDetail(${club.clubId})">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                            </h5>
+                            <p class="card-text text-muted small">${club.description?.substring(0, 100) || '暂无简介'}...</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-people-fill me-1"></i>${club.memberCount || 0}人
+                                </small>
+                                <button class="btn btn-primary btn-sm" onclick="applyToClub(${club.clubId})">
+                                    <i class="bi bi-plus-circle me-1"></i>申请加入
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载活动列表
+        async function loadActivities(page) {
+            currentPage = page;
+            Loading.show();
+            const apiConfig = API.activity.getUpcomingActivities(currentUser.userId, page, pageSize);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                renderActivities(result.data.records || result.data);
+                renderPagination(result.data.total || result.data.length, page);
+            } else {
+                Toast.error('加载活动列表失败');
+            }
+        }
+
+        // 渲染活动列表
+        function renderActivities(activities) {
+            const container = document.getElementById('activitiesList');
+
+            if (!activities || activities.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state"><i class="bi bi-calendar-x"></i><p>暂无活动</p></div>';
+                return;
+            }
+
+            container.innerHTML = activities.map(activity => {
+                const statusBadge = activity.isFull ?
+                    '<span class="badge bg-danger">已满</span>' :
+                    activity.isAttended ?
+                        '<span class="badge bg-secondary">已参加</span>' :
+                        activity.isRegistered ?
+                            '<span class="badge bg-success">已报名</span>' :
+                            '<span class="badge bg-info">可报名</span>';
+
+                return `
+                    <div class="col-md-6 col-lg-4 mb-4 fade-in">
+                        <div class="card hover-shadow h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title text-primary mb-0">${activity.title}</h5>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-muted small mb-2">
+                                    <i class="bi bi-building me-1"></i>${activity.clubName}
+                                </p>
+                                <p class="card-text text-muted small">${activity.description?.substring(0, 60) || ''}...</p>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-calendar me-1"></i>${DateUtil.format(activity.startTime, 'YYYY-MM-DD HH:mm')}
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-geo-alt me-1"></i>${activity.location}
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <small class="text-muted">
+                                        <i class="bi bi-people-fill me-1"></i>${activity.registrationCount}/${activity.maxParticipants}
+                                    </small>
+                                    <div>
+                                        <button class="btn btn-outline-info btn-sm me-1" onclick="showActivityDetail(${activity.activityId})">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        ${!activity.isRegistered && !activity.isFull ?
+                        `<button class="btn btn-primary btn-sm" onclick="registerActivity(${activity.activityId})">
+                                                <i class="bi bi-check-circle me-1"></i>报名
+                                            </button>` :
+                        activity.isRegistered && !activity.isAttended ?
+                            `<button class="btn btn-danger btn-sm" onclick="cancelRegistration(${activity.activityId})">
+                                                <i class="bi bi-x-circle me-1"></i>取消
+                                            </button>` : ''
+                    }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染分页
+        function renderPagination(total, current) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = document.getElementById('activityPagination');
+
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            for (let i = 1; i <= totalPages; i++) {
+                html += `
+                    <li class="page-item ${i === current ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="loadActivities(${i}); return false;">${i}</a>
+                    </li>
+                `;
+            }
+            pagination.innerHTML = html;
+        }
+
+        // 申请加入社团
+        async function applyToClub(clubId) {
+            if (!confirm('确定要申请加入这个社团吗？')) return;
+
+            Loading.show();
+            const apiConfig = API.club.applyToJoin(currentUser.userId, clubId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200) {
+                Toast.success('申请成功，等待审核');
+            } else {
+                Toast.error(result.message || '申请失败');
+            }
+        }
+
+        // 报名活动
+        async function registerActivity(activityId) {
+            if (!confirm('确定要报名这个活动吗？')) return;
+
+            Loading.show();
+            const apiConfig = API.activity.registerActivity(currentUser.userId, activityId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200) {
+                Toast.success('报名成功');
+                loadActivities(currentPage);
+            } else {
+                Toast.error(result.message || '报名失败');
+            }
+        }
+
+        // 取消报名
+        async function cancelRegistration(activityId) {
+            if (!confirm('确定要取消报名吗？')) return;
+
+            Loading.show();
+            const apiConfig = API.activity.cancelRegistration(currentUser.userId, activityId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200) {
+                Toast.success('已取消报名');
+                loadActivities(currentPage);
+            } else {
+                Toast.error(result.message || '取消失败');
+            }
+        }
+
+        // 显示活动详情
+        async function showActivityDetail(activityId) {
+            Loading.show();
+            const apiConfig = API.activity.getActivityDetail(activityId, currentUser.userId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                const activity = result.data;
+                const content = `
+                    <h4>${activity.title}</h4>
+                    <p class="text-muted"><i class="bi bi-building me-1"></i>${activity.clubName}</p>
+                    <hr>
+                    <p>${activity.description || '暂无描述'}</p>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <strong>开始时间：</strong><br>${DateUtil.format(activity.startTime)}
+                        </div>
+                        <div class="col-6">
+                            <strong>结束时间：</strong><br>${DateUtil.format(activity.endTime)}
+                        </div>
+                        <div class="col-6 mt-2">
+                            <strong>活动地点：</strong><br>${activity.location}
+                        </div>
+                        <div class="col-6 mt-2">
+                            <strong>报名人数：</strong><br>${activity.registrationCount}/${activity.maxParticipants}
+                        </div>
+                        <div class="col-6 mt-2">
+                            <strong>活动费用：</strong><br>¥${activity.fee || 0}
+                        </div>
+                        <div class="col-6 mt-2">
+                            <strong>签到人数：</strong><br>${activity.attendanceCount}
+                        </div>
+                    </div>
+                `;
+                document.getElementById('activityDetailContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('activityDetailModal')).show();
+            } else {
+                Toast.error('加载活动详情失败');
+            }
+        }
+
+        // 显示社团详情
+        async function showClubDetail(clubId) {
+            Loading.show();
+            const apiConfig = API.member.getClubDetail(clubId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                const club = result.data;
+                // 渲染社团基本信息
+                document.getElementById('clubDetailInfo').innerHTML = `
+                    <h4 class="text-primary">${club.clubName}</h4>
+                    <p class="mb-2"><strong>社长：</strong> ${club.presidentName}</p>
+                    <p class="mb-2"><strong>成立日期：</strong> ${club.foundedDate || '未知'}</p>
+                    <p class="mb-2"><strong>活动地点：</strong> ${club.location || '待定'}</p>
+                    <p class="mb-2"><strong>联系方式：</strong> ${club.contact || '无'}</p>
+                    <p class="mb-0"><strong>简介：</strong><br>${club.description || '暂无简介'}</p>
+                `;
+
+                // 渲染成员列表
+                renderClubMembers(club.members);
+
+                new bootstrap.Modal(document.getElementById('clubDetailModal')).show();
+            } else {
+                Toast.error('加载社团详情失败');
+            }
+        }
+
+        // 渲染社团成员列表
+        function renderClubMembers(members) {
+            const container = document.getElementById('clubMembersList');
+            if (!members || members.length === 0) {
+                container.innerHTML = '<tr><td colspan="3" class="text-center text-muted">暂无公开成员信息</td></tr>';
+                return;
+            }
+
+            container.innerHTML = members.map(m => `
+                <tr>
+                    <td>${m.realName}</td>
+                    <td>
+                        <span class="badge ${m.role === 'president' ? 'bg-danger' :
+                    m.role === 'vice_president' ? 'bg-warning text-dark' : 'bg-secondary'}">
+                            ${m.role === 'president' ? '社长' : m.role === 'vice_president' ? '副社长' : '成员'}
+                        </span>
+                    </td>
+                    <td>${m.joinDate}</td>
+                </tr>
+            `).join('');
+        }
+
+        // 加载我的社团
+        async function loadMyClubs() {
+            Loading.show();
+            const apiConfig = API.member.getUserClubs(currentUser.userId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                renderMyClubs(result.data);
+            } else {
+                Toast.error('加载我的社团失败');
+            }
+        }
+
+        // 渲染我的社团
+        function renderMyClubs(clubs) {
+            const container = document.getElementById('myClubsList');
+
+            if (!clubs || clubs.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state"><i class="bi bi-inbox"></i><p>您还没有加入任何社团</p></div>';
+                return;
+            }
+
+            container.innerHTML = clubs.map(club => `
+                <div class="col-md-6 col-lg-4 mb-4 fade-in">
+                    <div class="card hover-shadow h-100 border-start border-primary border-4">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary d-flex justify-content-between">
+                                ${club.clubName}
+                                <button class="btn btn-link btn-sm p-0" onclick="showClubDetail(${club.clubId})">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                            </h5>
+                            <p class="card-text text-muted small mb-2">${club.description?.substring(0, 60) || ''}...</p>
+                            <div class="mt-2 small text-muted">
+                                <i class="bi bi-person me-1"></i>社长: ${club.presidentName}
+                            </div>
+                            <div class="mt-3">
+                                <button class="btn btn-outline-primary btn-sm w-100" onclick="showSection('activities')">
+                                    查看社团活动
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载我的活动
+        async function loadMyActivities() {
+            Loading.show();
+            const apiConfig = API.member.getUserActivities(currentUser.userId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                renderMyActivities(result.data);
+            } else {
+                Toast.error('加载我的活动失败');
+            }
+        }
+
+        // 渲染我的活动
+        function renderMyActivities(activities) {
+            const container = document.getElementById('myActivitiesList');
+
+            if (!activities || activities.length === 0) {
+                container.innerHTML = '<div class="col-12 empty-state"><i class="bi bi-calendar-x"></i><p>您还没有报名任何活动</p></div>';
+                return;
+            }
+
+            container.innerHTML = activities.map(activity => {
+                let statusBadge = '';
+                switch (activity.status) {
+                    case 'upcoming': statusBadge = '<span class="badge bg-primary">即将开始</span>'; break;
+                    case 'ongoing': statusBadge = '<span class="badge bg-success">进行中</span>'; break;
+                    case 'ended': statusBadge = '<span class="badge bg-secondary">已结束</span>'; break;
+                }
+
+                return `
+                    <div class="col-md-6 mb-4 fade-in">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title text-primary mb-0">${activity.title}</h5>
+                                    ${statusBadge}
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-building me-1"></i>${activity.clubName}
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-clock me-1"></i>${DateUtil.format(activity.startTime)}
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-geo-alt me-1"></i>${activity.location}
+                                </div>
+                                <div class="mt-2 small text-muted">
+                                    <i class="bi bi-people me-1"></i>${activity.registrationCount}/${activity.maxParticipants} 已报名
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <span class="text-primary fw-bold">¥${activity.fee || 0}</span>
+                                    <div>
+                                        <button class="btn btn-outline-info btn-sm me-1" onclick="showActivityDetail(${activity.activityId})">
+                                            <i class="bi bi-info-circle"></i>
+                                        </button>
+                                        ${activity.isAttended ?
+                        `<button class="btn btn-secondary btn-sm" disabled>
+                                                <i class="bi bi-check-all me-1"></i>已签到
+                                            </button>` :
+                        `<button class="btn btn-success btn-sm" onclick="checkIn(${activity.activityId})">
+                                                <i class="bi bi-geo-fill me-1"></i>签到
+                                            </button>`
+                    }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 活动签到
+        async function checkIn(activityId) {
+            Loading.show();
+            const apiConfig = API.activity.checkIn(currentUser.userId, activityId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200) {
+                Toast.success('签到成功');
+                loadMyActivities();
+            } else {
+                Toast.error(result.message || '签到失败');
+            }
+        }
+
+        // 加载缴费记录
+        async function loadPayments() {
+            Loading.show();
+            const apiConfig = API.payment.getUserPayments(currentUser.userId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200 && result.data) {
+                renderPayments(result.data);
+            } else {
+                Toast.error('加载缴费记录失败');
+            }
+        }
+
+        // 渲染缴费记录
+        function renderPayments(payments) {
+            const container = document.getElementById('paymentsTableBody');
+
+            if (!payments || payments.length === 0) {
+                container.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">暂无缴费记录</td></tr>';
+                return;
+            }
+
+            container.innerHTML = payments.map(p => {
+                const statusBadge = p.status === 'paid' ?
+                    '<span class="badge bg-success">已支付</span>' :
+                    '<span class="badge bg-warning text-dark">待支付</span>';
+
+                const actionBtn = p.status === 'pending' ?
+                    `<button class="btn btn-primary btn-sm" onclick="payActivity(${p.paymentId})">立即支付</button>` :
+                    '<button class="btn btn-outline-secondary btn-sm" disabled>无</button>';
+
+                return `
+                    <tr>
+                        <td class="fw-bold">${p.activityTitle}</td>
+                        <td>${p.clubName}</td>
+                        <td class="text-primary fw-bold">¥${p.amount}</td>
+                        <td>${p.paymentTime ? DateUtil.format(p.paymentTime) : '-'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${actionBtn}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 支付活动费用
+        async function payActivity(paymentId) {
+            if (!confirm('确定要支付吗？(由于是演示项目，点击后将直接模拟支付成功)')) return;
+
+            Loading.show();
+            const apiConfig = API.payment.completePayment(paymentId);
+            const result = await Http.request(apiConfig);
+            Loading.hide();
+
+            if (result.code === 200) {
+                Toast.success('支付成功');
+                loadPayments();
+            } else {
+                Toast.error(result.message || '支付失败');
+            }
+        }
+    </script>
+</body>
+
+</html>

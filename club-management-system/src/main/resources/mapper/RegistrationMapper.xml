@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.club.mapper.RegistrationMapper">
+
+    <!-- 查询用户是否已报名某活动 -->
+    <select id="selectByUserAndActivity" resultType="com.club.entity.Registration">
+        SELECT registration_id, user_id, activity_id, registration_time, status
+        FROM registrations
+        WHERE user_id = #{userId} AND activity_id = #{activityId}
+    </select>
+
+    <!-- 统计活动报名人数 -->
+    <select id="countByActivity" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM registrations
+        WHERE activity_id = #{activityId} AND status IN ('registered', 'attended')
+    </select>
+
+</mapper>
